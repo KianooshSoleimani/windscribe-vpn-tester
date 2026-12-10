@@ -1,4 +1,5 @@
 node_modules/
 results.json
 results.csv
+diagnostics-*.json
 .DS_Store

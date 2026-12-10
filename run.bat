@@ -2,21 +2,21 @@
 chcp 65001 >nul 2>&1
 setlocal EnableDelayedExpansion
 
-:: ─────────────────────────────────────────────────────────────
-::  Windscribe VPN Tester — Easy Setup & Run Script (Windows)
-:: ─────────────────────────────────────────────────────────────
+:: -------------------------------------------------------------
+::  Windscribe VPN Tester - Easy Setup & Run Script (Windows)
+:: -------------------------------------------------------------
 
 cd /d "%~dp0"
 
 echo.
-echo ═══════════════════════════════════════════════════════
-echo   Windscribe VPN Tester — Setup ^& Run
-echo ═══════════════════════════════════════════════════════
+echo -------------------------------------------------------
+echo   Windscribe VPN Tester - Setup ^& Run
+echo -------------------------------------------------------
 echo.
 echo   Checking prerequisites...
 echo.
 
-:: ─── Check Node.js ──────────────────────────────────────────
+:: --- Check Node.js ------------------------------------------
 where node >nul 2>&1
 if %ERRORLEVEL% neq 0 (
     echo   [X] Node.js is not installed.
@@ -43,34 +43,7 @@ if %ERRORLEVEL% neq 0 (
 
 for /f "tokens=*" %%v in ('node -v') do echo   [OK] Node.js %%v
 
-:: ─── Check Windscribe CLI ──────────────────────────────────
-where windscribe-cli.exe >nul 2>&1
-if %ERRORLEVEL% neq 0 (
-    echo   [X] windscribe-cli.exe not found.
-    echo.
-    echo   Please install Windscribe:
-    echo     https://windscribe.com/download
-    echo.
-    echo   If already installed, add it to your PATH:
-    echo     Default location: C:\Program Files\Windscribe\
-    echo.
-    pause
-    exit /b 1
-)
-
-windscribe-cli.exe status >nul 2>&1
-if %ERRORLEVEL% neq 0 (
-    echo   [X] Windscribe app is not running.
-    echo.
-    echo   Please open the Windscribe app and log in, then try again.
-    echo.
-    pause
-    exit /b 1
-)
-
-echo   [OK] Windscribe CLI
-
-:: ─── Install dependencies ──────────────────────────────────
+:: --- Install dependencies ----------------------------------
 if not exist "node_modules" (
     echo   [..] Installing dependencies...
     npm install --silent
@@ -79,46 +52,56 @@ if not exist "node_modules" (
     echo   [OK] Dependencies already installed
 )
 
-:: ─── Show menu ──────────────────────────────────────────────
+:: --- Show menu ----------------------------------------------
 echo.
 echo   How would you like to run the tests?
 echo.
-echo   1^) Run all tests ^(every location, every protocol^)
-echo   2^) Quick test — WireGuard only, port 443
+echo   1^) Automatic - all locations, protocols and supported ports
+echo   2^) Manual - choose protocols, ports and locations
 echo   3^) Test a specific continent
-echo   4^) Test a specific protocol
+echo   4^) Select one or more protocols
 echo   5^) Custom options
 echo   6^) Show help
+echo   7^) Quick - free locations, WireGuard on port 443
+echo   8^) Preview a manual plan
+echo   9^) Diagnose connection drops
 echo   0^) Exit
 echo.
-set /p CHOICE="  Enter your choice [0-6]: "
+set /p CHOICE="  Enter your choice [0-9]: "
 echo.
 
 if "%CHOICE%"=="1" goto RUN_ALL
-if "%CHOICE%"=="2" goto RUN_QUICK
+if "%CHOICE%"=="2" goto RUN_MANUAL
 if "%CHOICE%"=="3" goto PICK_CONTINENT
 if "%CHOICE%"=="4" goto PICK_PROTOCOL
 if "%CHOICE%"=="5" goto CUSTOM
 if "%CHOICE%"=="6" goto SHOW_HELP
+if "%CHOICE%"=="7" goto RUN_QUICK
+if "%CHOICE%"=="8" goto PREVIEW
+if "%CHOICE%"=="9" goto DIAGNOSE
 if "%CHOICE%"=="0" goto EXIT
 echo   Invalid choice.
 pause
 exit /b 1
 
 :RUN_ALL
-echo ─────────────────────────────────────────────────────────
-echo   Running: node windscribe-tester.mjs
-echo ─────────────────────────────────────────────────────────
-echo.
-node windscribe-tester.mjs
+node windscribe-tester.mjs --auto
+goto DONE
+
+:RUN_MANUAL
+node windscribe-tester.mjs --manual
+goto DONE
+
+:PREVIEW
+node windscribe-tester.mjs --manual --dry-run
+goto DONE
+
+:DIAGNOSE
+node windscribe-tester.mjs --manual --diagnose
 goto DONE
 
 :RUN_QUICK
-echo ─────────────────────────────────────────────────────────
-echo   Running: node windscribe-tester.mjs --protocols wireguard --ports 443
-echo ─────────────────────────────────────────────────────────
-echo.
-node windscribe-tester.mjs --protocols wireguard --ports 443
+node windscribe-tester.mjs --protocols wireguard --ports 443 --free-only --connect-timeout 10
 goto DONE
 
 :PICK_CONTINENT
@@ -139,44 +122,23 @@ if "%CONT%"=="4" set CONTINENT="south america"
 if "%CONT%"=="5" set CONTINENT=oceania
 if "%CONT%"=="6" set CONTINENT=africa
 echo.
-echo ─────────────────────────────────────────────────────────
+echo ---------------------------------------------------------
 echo   Running: node windscribe-tester.mjs --continents %CONTINENT%
-echo ─────────────────────────────────────────────────────────
+echo ---------------------------------------------------------
 echo.
 node windscribe-tester.mjs --continents %CONTINENT%
 goto DONE
 
 :PICK_PROTOCOL
-echo   Select a protocol:
-echo.
-echo   1^) WireGuard
-echo   2^) UDP ^(OpenVPN^)
-echo   3^) TCP ^(OpenVPN^)
-echo   4^) Stealth
-echo   5^) WStunnel
-echo   6^) IKEv2
-echo.
-set /p PROTO="  Enter your choice [1-6]: "
-if "%PROTO%"=="1" set PROTOCOL=wireguard
-if "%PROTO%"=="2" set PROTOCOL=udp
-if "%PROTO%"=="3" set PROTOCOL=tcp
-if "%PROTO%"=="4" set PROTOCOL=stealth
-if "%PROTO%"=="5" set PROTOCOL=wstunnel
-if "%PROTO%"=="6" set PROTOCOL=ikev2
-echo.
-echo ─────────────────────────────────────────────────────────
-echo   Running: node windscribe-tester.mjs --protocols %PROTOCOL%
-echo ─────────────────────────────────────────────────────────
-echo.
-node windscribe-tester.mjs --protocols %PROTOCOL%
+node windscribe-tester.mjs --select-protocols
 goto DONE
 
 :CUSTOM
 set /p CUSTOM_OPTS="  Enter custom options (e.g. --protocols wireguard --ports 80,443): "
 echo.
-echo ─────────────────────────────────────────────────────────
+echo ---------------------------------------------------------
 echo   Running: node windscribe-tester.mjs %CUSTOM_OPTS%
-echo ─────────────────────────────────────────────────────────
+echo ---------------------------------------------------------
 echo.
 node windscribe-tester.mjs %CUSTOM_OPTS%
 goto DONE
@@ -190,5 +152,7 @@ echo   Bye!
 exit /b 0
 
 :DONE
+set "TEST_EXIT=%ERRORLEVEL%"
 echo.
 pause
+exit /b %TEST_EXIT%
