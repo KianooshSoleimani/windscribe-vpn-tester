@@ -26,15 +26,19 @@ cd windscribe-vpn-tester
 run.bat
 ```
 
-The script will:
-1. Check if Node.js is installed (and the correct version)
-2. Check if Windscribe is installed and running
-3. Install dependencies automatically
-4. Show you a simple menu to choose what to test
+The launcher checks Node.js, installs dependencies if needed, and opens the test menu. Open Windscribe and log in to run a live test.
+
+- **1 · Automatic** asks Windscribe for the ports of each protocol and tests them at every location in the tester's local list. It uses the built-in port table if the CLI cannot list ports.
+- **2 · Manual** asks for protocols, compatible ports and locations. Use commas to select several entries or enter `all` at any step.
+- **7 · Quick** tests WireGuard on port 443 at free locations with a 10-second connection limit.
+- **8 · Preview** shows a manual plan without connecting or changing the report files.
+- **9 · Diagnose connection drops** monitors one location, protocol and port for 60 seconds. It records the tunnel state and ping and HTTPS probe results in `diagnostics-*.json`. A disconnect initiated by the tester after observation is recorded separately.
+
+Use `node windscribe-tester.mjs --manual --diagnose --observe-seconds 90` to watch for 90 seconds.
 
 ## How It Works
 
-The script iterates over all Windscribe server locations and protocol/port combinations, connects via `windscribe-cli`, checks connectivity, measures latency, and records the results to JSON and CSV files.
+The script iterates over the selected locations and protocol/port combinations, connects via `windscribe-cli`, checks connectivity, measures latency, and records the results to JSON and CSV files.
 
 ## Prerequisites
 
@@ -98,8 +102,17 @@ node windscribe-tester.mjs [options]
 
 ### Options
 
+The manual picker displays compatible ports for each selected protocol. If a port is available for only some of those protocols, the plan includes just the applicable combinations. A shorter connection timeout saves time on slow attempts and may mark slower connections as failed.
+
 | Flag                   | Description                                | Default |
 | ---------------------- | ------------------------------------------ | ------- |
+| `--auto`               | Run the complete local test matrix          | without filters |
+| `--manual`             | Choose protocols, ports and locations       | off     |
+| `--dry-run`            | Preview using the built-in table without contacting Windscribe | off |
+| `--free-only`          | Include free locations only                 | off     |
+| `--locations <list>`   | Comma-separated names from the local list   | all     |
+| `--select-protocols`   | Prompt for one or more protocols           | off     |
+| `--connect-timeout <seconds>` | Time allowed per connection attempt | 30      |
 | `--protocols <list>`   | Comma-separated protocols to test          | all     |
 | `--ports <list>`       | Comma-separated ports to test              | all     |
 | `--continents <list>`  | Comma-separated continents to filter by    | all     |
@@ -123,8 +136,14 @@ node windscribe-tester.mjs [options]
 ## Examples
 
 ```bash
-# Run all tests (no filters) — tests every location with every protocol:port
-node windscribe-tester.mjs
+# Preview the complete automatic plan
+node windscribe-tester.mjs --auto --dry-run
+
+# Select protocols, ports and locations interactively
+node windscribe-tester.mjs --manual
+
+# Test WireGuard and OpenVPN UDP on port 443 at two named locations
+node windscribe-tester.mjs --protocols wireguard,udp --ports 443 --locations "United Kingdom,Netherlands"
 
 # WireGuard only, port 80, Asia locations
 node windscribe-tester.mjs --protocols wireguard --ports 80 --continents asia
